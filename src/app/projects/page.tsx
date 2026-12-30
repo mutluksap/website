@@ -5,6 +5,9 @@ import PageTitle from "@/components/PageTitle";
 import Stats from "@/app/projects/Stats";
 import Repositories from "@/app/projects/Repositories";
 
+// Refresh the GitHub project list hourly instead of only on deploy.
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
     title: 'Projects',
     alternates: {
