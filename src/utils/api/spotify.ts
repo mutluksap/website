@@ -64,8 +64,10 @@ class Spotify implements SpotifyClass {
             cache: "no-store",
         });
 
-        const text = await response.text();
-        const data = JSON.parse(text);
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(`Spotify token request failed (${response.status}): ${data.error}`);
+        }
 
         return data;
     }
@@ -83,9 +85,15 @@ class Spotify implements SpotifyClass {
     }
 
     async getNowPlaying(): Promise<SpotifyNowListeningResponse | null> {
-        const response = await this.fetchWithAuth(Spotify.ENDPOINTS.NOW_PLAYING);
-        if (response.status === 204 || response.status >= 400) return null;
-        return response.json();
+        // Shown in the footer of every page, so a Spotify failure must not break the page.
+        try {
+            const response = await this.fetchWithAuth(Spotify.ENDPOINTS.NOW_PLAYING);
+            if (response.status === 204 || response.status >= 400) return null;
+            return await response.json();
+        } catch (error) {
+            console.error("Could not load the current Spotify track:", error);
+            return null;
+        }
     }
 
     async getRecentTrack(): Promise<SpotifyRecentlyPlayedResponse> {
@@ -144,6 +152,9 @@ class Spotify implements SpotifyClass {
         const newUrl = new URL(Spotify.ENDPOINTS.RECENT_TRACKS);
         newUrl.searchParams.set("limit", limit.toString());
         const response = await this.fetchWithAuth(newUrl.toString());
+        if (!response.ok) {
+            throw new Error(`Spotify recent tracks request failed (${response.status})`);
+        }
         const parsedResponse = (await response.json()) as SpotifyRecentlyPlayedResponse;
         return parsedResponse.items.map((i) => this.formatTrackInfo(i.track, false));
     }
